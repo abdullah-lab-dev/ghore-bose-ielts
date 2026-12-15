@@ -24,18 +24,16 @@ jobs:
           test -n "$PROJECT_DIR" || (echo "Gradle project not found" && exit 1)
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Download PDF from Google Drive
+            - name: Download PDF from Google Drive
         run: |
           python3 -m pip install --user --upgrade gdown
           mkdir -p "$PROJECT_DIR/app/src/main/assets"
           python3 -m gdown "1EPpx9Z6eDFMbvgcEuCLAFUNgeUJPquOp" \
-  -O "$PROJECT_DIR/app/src/main/assets/book.pdf"
-          test -s "$PROJECT_DIR/app/src/main/assets/book.pdf" || (echo "PDF download failed or returned an empty file" && exit 1)
-          file "$PROJECT_DIR/app/src/main/assets/book.pdf" | grep -q 'PDF document' || (echo "Downloaded file is not a PDF" && exit 1)
+            -O "$PROJECT_DIR/app/src/main/assets/book.pdf"
+          test -s "$PROJECT_DIR/app/src/main/assets/book.pdf"
+          file "$PROJECT_DIR/app/src/main/assets/book.pdf" | grep -q 'PDF document'
           SIZE=$(stat -c%s "$PROJECT_DIR/app/src/main/assets/book.pdf")
-          echo "Downloaded PDF size: $SIZE bytes"
-          test "$SIZE" -gt 100000000 || (echo "Downloaded PDF is unexpectedly small" && exit 1)
-
+          test "$SIZE" -gt 100000000
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
