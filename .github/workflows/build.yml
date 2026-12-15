@@ -28,8 +28,8 @@ jobs:
         run: |
           python3 -m pip install --user --upgrade gdown
           mkdir -p "$PROJECT_DIR/app/src/main/assets"
-          python3 -m gdown --fuzzy "https://drive.google.com/file/d/1EPpx9Z6eDFMbvgcEuCLAFUNgeUJPquOp/view?usp=drivesdk" \
-            -O "$PROJECT_DIR/app/src/main/assets/book.pdf"
+          python3 -m gdown "1EPpx9Z6eDFMbvgcEuCLAFUNgeUJPquOp" \
+  -O "$PROJECT_DIR/app/src/main/assets/book.pdf"
           test -s "$PROJECT_DIR/app/src/main/assets/book.pdf" || (echo "PDF download failed or returned an empty file" && exit 1)
           file "$PROJECT_DIR/app/src/main/assets/book.pdf" | grep -q 'PDF document' || (echo "Downloaded file is not a PDF" && exit 1)
           SIZE=$(stat -c%s "$PROJECT_DIR/app/src/main/assets/book.pdf")
