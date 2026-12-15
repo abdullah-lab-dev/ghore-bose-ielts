@@ -1,0 +1,61 @@
+name: Build Ghore Bose IELTS APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '*.zip'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unpack Android project
+        run: |
+          mkdir -p extracted
+          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          test -n "$ZIP_FILE" || (echo "Project ZIP not found in repository root" && exit 1)
+          unzip -q "$ZIP_FILE" -d extracted
+          PROJECT_DIR=$(find extracted -name settings.gradle.kts -printf '%h\n' | head -n 1)
+          test -n "$PROJECT_DIR" || (echo "Gradle project not found" && exit 1)
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Download PDF from Google Drive
+        run: |
+          python3 -m pip install --user --upgrade gdown
+          mkdir -p "$PROJECT_DIR/app/src/main/assets"
+          python3 -m gdown --fuzzy "https://drive.google.com/file/d/1EPpx9Z6eDFMbvgcEuCLAFUNgeUJPquOp/view?usp=drivesdk" \
+            -O "$PROJECT_DIR/app/src/main/assets/book.pdf"
+          test -s "$PROJECT_DIR/app/src/main/assets/book.pdf" || (echo "PDF download failed or returned an empty file" && exit 1)
+          file "$PROJECT_DIR/app/src/main/assets/book.pdf" | grep -q 'PDF document' || (echo "Downloaded file is not a PDF" && exit 1)
+          SIZE=$(stat -c%s "$PROJECT_DIR/app/src/main/assets/book.pdf")
+          echo "Downloaded PDF size: $SIZE bytes"
+          test "$SIZE" -gt 100000000 || (echo "Downloaded PDF is unexpectedly small" && exit 1)
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: gradle -p "$PROJECT_DIR" assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ghore-Bose-IELTS-APK
+          path: extracted/**/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
